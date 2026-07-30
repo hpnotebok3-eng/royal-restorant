@@ -1,39 +1,49 @@
-require("dotenv").config();
+import express from "express";
+import dotenv from "dotenv";
+import cors from "cors";
 
-console.log(process.env.BOT_TOKEN);
-console.log(process.env.CHAT_ID);
-
-const express = require("express");
-const cors = require("cors");
-const TelegramBot = require("node-telegram-bot-api");
+dotenv.config();
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static("./"));
 
-const bot = new TelegramBot(process.env.BOT_TOKEN);
+app.post("/order", async (req, res) => {
+    const { name, phone, message, cart } = req.body;
 
-app.post("/send", async (req, res) => {
-    try {
-        const { text } = req.body;
+    let text = `🍽️ Royal Restaurant
 
-        const result = await bot.sendMessage(process.env.CHAT_ID, text);
+👤 Ism: ${name}
+📞 Telefon: ${phone}
 
-        console.log(result);
+🛒 Buyurtma:
+`;
 
-        res.json({ success: true });
+    cart.forEach((item, i) => {
+        text += `${i + 1}. ${item.food} - ${item.price}\n`;
+    });
 
-    } catch (err) {
+    text += `\n📝 Izoh:\n${message}`;
 
-        console.log("XATO:", err.response?.body || err);
+    await fetch(
+        `https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendMessage`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                chat_id: process.env.CHAT_ID,
+                text: text
+            })
+        }
+    );
 
-        res.status(500).json({ success: false });
-    }
+    res.json({ success: true });
 });
 
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-    console.log(`Server ishlayapti: http://localhost:${PORT}`);
+app.listen(3000, () => {
+    console.log("Server ishlayapti...");
 });
